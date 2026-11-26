@@ -250,6 +250,7 @@ main :focus-visible,
   line-height: 1.1;
 }
 .logo-name {
+  white-space: nowrap;
   font-weight: 800;
   font-size: 1.3rem;
   letter-spacing: -0.02em;
@@ -1361,6 +1362,13 @@ main :focus-visible,
   }
   .logo-tag {
     display: none;
+  }
+  .logo svg {
+    width: 34px;
+    height: 34px;
+  }
+  .logo-name {
+    font-size: 1.125rem;
   }
   .head-btn {
     padding: 0 12px;
