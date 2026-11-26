@@ -299,8 +299,10 @@ function Hero({ onShop }) {
         <ul>
           {fresh.map((p) => (
             <li key={p.id}>
-              <span>{p.name}</span>
-              <span>{brl(p.priceCents)}</span>
+              <a href={`#/produto/${p.id}`}>
+                <span>{p.name}</span>
+                <span>{brl(p.priceCents)}</span>
+              </a>
             </li>
           ))}
         </ul>
@@ -631,7 +633,7 @@ function AddressFields({ address, setAddress, errors, idp }) {
 
 const steps = ['Sacola', 'Entrega', 'Pagamento']
 
-function Checkout({ open, onClose, cart, auth, onAccount }) {
+function Checkout({ open, onClose, cart, auth, onAccount, setQty, undo, onUndo }) {
   const [step, setStep] = useState(0)
   const [done, setDone] = useState(null)
   const days = useMemo(() => deliveryDays(), [open])
@@ -777,6 +779,7 @@ function Checkout({ open, onClose, cart, auth, onAccount }) {
               <strong>Sua sacola está vazia.</strong>
             </p>
             <p className="muted">Escolha frutas, verduras e temperos da banca de hoje.</p>
+            <UndoBar undo={open ? undo : null} onUndo={onUndo} inline />
             <button type="button" className="btn" onClick={onClose}>
               Ver produtos
             </button>
@@ -797,6 +800,7 @@ function Checkout({ open, onClose, cart, auth, onAccount }) {
                 <span style={{ width: `${Math.min(100, (cart.subtotalCents / store.freeDeliveryFromCents) * 100)}%` }} />
               </div>
             </div>
+            <UndoBar undo={open ? undo : null} onUndo={onUndo} inline />
             <ul className="lines">
               {cart.lines.map(({ product, qty }) => (
                 <li key={product.id} className="line">
@@ -809,7 +813,7 @@ function Checkout({ open, onClose, cart, auth, onAccount }) {
                       {brl(product.priceCents)} por {product.pack}
                     </span>
                     <span className="muted small">{packLabel(product, qty)}</span>
-                    <Qty product={product} qty={qty} onChange={(n) => cart.setQty(product.id, n)} />
+                    <Qty product={product} qty={qty} onChange={(n) => setQty(product.id, n)} />
                   </div>
                   <strong className="line-total">{brl(lineTotal(product, qty))}</strong>
                 </li>
@@ -1294,6 +1298,23 @@ function Account({ open, onClose, auth, initial }) {
   )
 }
 
+/* ================= desfazer remoção ================= */
+
+function UndoBar({ undo, onUndo, inline = false }) {
+  if (!undo) return null
+  const p = findProduct(undo.id)
+  return (
+    <div className={inline ? 'undo undo-inline' : 'undo'} role="status">
+      <span>
+        <strong>{p.name}</strong> saiu da sacola.
+      </span>
+      <button type="button" className="link" onClick={onUndo}>
+        Desfazer
+      </button>
+    </div>
+  )
+}
+
 /* ================= app ================= */
 
 export default function App() {
@@ -1303,6 +1324,21 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false)
   const [account, setAccount] = useState(null)
   const [focusKey, setFocusKey] = useState(0)
+  const [undo, setUndo] = useState(null)
+  const undoTimer = useRef(0)
+  const setQty = (id, n) => {
+    if (n <= 0 && cart.items[id]) {
+      clearTimeout(undoTimer.current)
+      setUndo({ id, qty: cart.items[id] })
+      undoTimer.current = setTimeout(() => setUndo(null), 6000)
+    }
+    cart.setQty(id, n)
+  }
+  const onUndo = () => {
+    if (undo) cart.setQty(undo.id, undo.qty)
+    clearTimeout(undoTimer.current)
+    setUndo(null)
+  }
 
   const q = route.view === 'shop' ? route.params.get('q') ?? '' : ''
   const dept = route.view === 'shop' ? route.params.get('c') ?? 'all' : null
@@ -1339,11 +1375,11 @@ export default function App() {
         onHome={() => go('/')}
       />
       {route.view === 'product' && product ? (
-        <ProductPage product={product} qty={cart.items[product.id] ?? 0} items={cart.items} onQty={cart.setQty} onBack={() => window.history.back()} onCart={() => setCartOpen(true)} />
+        <ProductPage product={product} qty={cart.items[product.id] ?? 0} items={cart.items} onQty={setQty} onBack={() => window.history.back()} onCart={() => setCartOpen(true)} />
       ) : route.view === 'privacy' ? (
         <PrivacyPage />
       ) : (
-        <Shop route={route.view === 'shop' ? route : { params: new URLSearchParams() }} go={go} cart={cart} focusKey={focusKey} />
+        <Shop route={route.view === 'shop' ? route : { params: new URLSearchParams() }} go={go} cart={{ ...cart, setQty }} focusKey={focusKey} />
       )}
       <footer className="foot">
         <div className="wrap foot-in">
@@ -1359,6 +1395,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      {!cartOpen && <UndoBar undo={undo} onUndo={onUndo} />}
       {cart.count > 0 && !cartOpen && (
         <div className="cartbar">
           <button type="button" className="btn btn-wide" onClick={() => setCartOpen(true)}>
@@ -1370,6 +1407,9 @@ export default function App() {
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         cart={cart}
+        setQty={setQty}
+        undo={undo}
+        onUndo={onUndo}
         auth={auth}
         onAccount={() => {
           setCartOpen(false)

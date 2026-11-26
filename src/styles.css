@@ -452,6 +452,17 @@ main :focus-visible,
   line-height: 1.1;
   margin: 4px 0 14px;
 }
+.quadro li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  text-decoration: none;
+}
+.quadro li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .quadro li {
   display: flex;
   justify-content: space-between;
@@ -876,6 +887,42 @@ main :focus-visible,
 }
 .foot a {
   font-weight: 600;
+}
+
+/* aviso de desfazer */
+.undo {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px 10px 18px;
+  border-radius: var(--r);
+  background: var(--tinta);
+  color: #fff;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+.undo .link {
+  color: var(--manga);
+  min-height: 40px;
+}
+.undo-inline {
+  position: static;
+  translate: none;
+  margin-bottom: 12px;
+  box-shadow: none;
+  justify-content: space-between;
+  width: 100%;
+}
+@media (max-width: 720px) {
+  .undo:not(.undo-inline) {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
 }
 
 /* barra fixa da sacola (celular) */
@@ -1381,10 +1428,41 @@ main :focus-visible,
     clip: rect(0 0 0 0);
   }
   .hero {
-    padding-top: 44px;
+    padding-top: 36px;
+    padding-bottom: 12px;
+    gap: 24px;
+  }
+  .hero h1 {
+    font-size: 2.25rem;
   }
   .lead {
     font-size: 1.0625rem;
+    margin-top: 12px;
+  }
+  .promises {
+    margin: 14px 0 18px;
+    font-size: 0.9375rem;
+  }
+  .promises li:nth-child(n + 2) {
+    display: none;
+  }
+  .hero .btn-lg {
+    display: none;
+  }
+  .quadro {
+    padding: 18px 18px 14px;
+    transform: rotate(1deg);
+  }
+  .quadro-h {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+  }
+  .quadro li {
+    font-size: 1.0625rem;
+    padding: 4px 0;
+  }
+  .quadro li:nth-child(n + 4) {
+    display: none;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
